@@ -69,6 +69,11 @@ point at local checkouts (`CPM_Sub0Perf_SOURCE`, and `CPM_Sub0Platform_SOURCE` w
 
 This list is complete. Everything an agent or a person needs to work here is in this repository; nothing depends on notes kept outside it.
 
+* **The family's conventions apply** (2026-11-30): [CI strategy](https://github.com/CraigHutchinson/.github/blob/main/docs/ci-strategy.md) (local first; smoke and full tiers through
+  the shared workflows, pinned by commit; `.ci/local.json`; the self-tested pre-push hook; timing local only; the `ci:*` labels), the
+  [decision records](https://github.com/CraigHutchinson/.github/blob/main/docs/decisions/README.md) (Sub0Perf for performance, one machine lease for timed work) and the
+  [forge rule](https://github.com/CraigHutchinson/.github/blob/main/docs/forge.md). Test labels are one tier plus `area:<name>`. Follow them; a departure is recorded with its reason, and a
+  change to a convention is made there first.
 * **Nothing leaves the machine**: no frontier model, no uploading of code or data. Ask before downloads, installs or credentials.
 * **Commit as you go** to `main` (fetch, rebase, build, test); **never push without the owner**; never force-push or skip hooks; never stash,
   reset or switch branches in a checkout another session shares; `git add` specific paths, commit only your own files. Commit as the identity

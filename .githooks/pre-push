@@ -101,8 +101,9 @@ tail -n 3 "$log"
 # SUB0PERF_ON_BATTERY here. The gate measures what `cmake -DSUB0PERF_GIT_HOOKS=ON` configured (.git/sub0perf/config.json); without that it
 # says "no benchmarks configured" and passes.
 record="$builddir/sub0perf_tooling_dir.txt"
-if [ -f "$record" ]; then
-    tooling="$(cat "$record")"
+tooling="${SUB0PERF_TOOLING_DIR:-}"
+if [ -z "$tooling" ] && [ -f "$record" ]; then tooling="$(cat "$record")"; fi
+if [ -n "$tooling" ]; then
     py=python
     command -v python >/dev/null 2>&1 || py=python3
     if ! SUB0PERF_OUTPUT=brief "$py" "$tooling/bench_check.py" gate --refs-from-stdin <<<"$refs"; then

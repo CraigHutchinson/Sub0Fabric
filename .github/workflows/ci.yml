@@ -38,7 +38,7 @@ permissions:
 jobs:
   smoke:
     # The pinned ref is the commit of CraigHutchinson/.github that holds the reusable workflows.
-    uses: CraigHutchinson/.github/.github/workflows/cpp-smoke.yml@bc99324d190d98cd336bbebafcc2a98fd69ef9cb
+    uses: CraigHutchinson/.github/.github/workflows/cpp-smoke.yml@d100f1b74b8906ec2fce6ded7ad3318cea3823d0
     with:
       apt-packages: g++-14 ninja-build ccache
       cpm-cache-key-files: CMakeLists.txt cmake/dependencies.cmake cmake/get_cpm.cmake

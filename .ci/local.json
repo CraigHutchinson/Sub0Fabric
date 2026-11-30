@@ -67,19 +67,7 @@
           "commands": [
             "cmake --preset default -B {builddir} -G Ninja -DCMAKE_C_COMPILER={cc} -DCMAKE_CXX_COMPILER={cxx} -DSUB0PERF_GIT_HOOKS=ON",
             "cmake --build {builddir} -j {jobs}",
-            [
-              "{python}",
-              "-c",
-              "import subprocess,sys;sys.exit(subprocess.run(sys.argv[2:],stdout=open(sys.argv[1],'w')).returncode)",
-              "{builddir}/perf-outcome.json",
-              "{python}",
-              "{sub0perf_tooling}/bench_check.py",
-              "gate",
-              "--level",
-              "full",
-              "--format",
-              "json"
-            ]
+            ["{python}", "{sub0perf_tooling}/bench_check.py", "gate", "--level", "full", "--out-json", "{builddir}/perf-outcome.json"]
           ]
         },
         {

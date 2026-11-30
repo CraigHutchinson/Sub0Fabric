@@ -25,7 +25,7 @@ permissions:
 jobs:
   gate:
     # Runs only with a ci:full label on pull requests; the schedule only when main changed; never while CI is off.
-    uses: CraigHutchinson/.github/.github/workflows/change-gate.yml@bc99324d190d98cd336bbebafcc2a98fd69ef9cb
+    uses: CraigHutchinson/.github/.github/workflows/change-gate.yml@d100f1b74b8906ec2fce6ded7ad3318cea3823d0
     with:
       full-workflow-file: ci-full.yml
     permissions: { contents: read, actions: read }
@@ -33,7 +33,7 @@ jobs:
   full:
     needs: gate
     if: needs.gate.outputs.run == 'true'
-    uses: CraigHutchinson/.github/.github/workflows/cpp-full.yml@bc99324d190d98cd336bbebafcc2a98fd69ef9cb
+    uses: CraigHutchinson/.github/.github/workflows/cpp-full.yml@d100f1b74b8906ec2fce6ded7ad3318cea3823d0
     with:
       cpm-cache-key-files: CMakeLists.txt cmake/dependencies.cmake cmake/get_cpm.cmake
       windows: true
@@ -47,7 +47,7 @@ jobs:
   policy:
     needs: [full]
     if: ${{ always() && github.event_name == 'pull_request' }}
-    uses: CraigHutchinson/.github/.github/workflows/ci-policy.yml@bc99324d190d98cd336bbebafcc2a98fd69ef9cb
+    uses: CraigHutchinson/.github/.github/workflows/ci-policy.yml@d100f1b74b8906ec2fce6ded7ad3318cea3823d0
     with:
       upstream-result: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
     permissions: { contents: read, statuses: write, checks: read }

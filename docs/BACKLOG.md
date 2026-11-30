@@ -19,7 +19,7 @@ it makes or changes and what proves it done. Sub0Canvas's briefs for its package
 | F1 | Sub0Fabric | tag v0.1.0 | | A2 | the suite has passed from outside this repository, and L10 has a test |
 | A7 | Sub0Canvas | `app/` on the directory store, with the one-time converter; `FileLog` retired | section 6 | F1, A5 | a converted document replays to the same snapshot, byte for byte |
 | F2 | Sub0Fabric | W3: `protocol` and `projection` modules, lifting A1's envelope | E, D7, D11 | A1, A4, F1 | `query-1` and `review-1` golden tests pass over it |
-| F3 | Sub0Fabric | W6: the git ref store moves here from Canvas | `fabric-ref-1` | A3, F1 | the same suite passes and Canvas deletes its copy |
+| F3 | Sub0Fabric | W6: the git ref store moves here from Canvas, when a second consumer needs it (the family's forge rule) | `fabric-ref-1` | A3, F1 | the same suite passes and Canvas deletes its copy |
 
 A1 and P1 can start now. **A1 comes before A4**, and **A2 before A3**: otherwise a second envelope or a second log contract is written first. Squad's
 journal moving onto Fabric (W5) is its own repository's brief and needs F2's protocol for its portal, not for its journal.
@@ -38,3 +38,5 @@ journal moving onto Fabric (W5) is its own repository's brief and needs F2's pro
 | 8 | Platform gap: a streaming, positional read (`readAt`) in Sub0Platform; the io layer uses `std::ifstream` for reads today | - | owner decides whether Platform grows it |
 | 9 | Record views (`RecordView` with string_views into the frame buffer) for the zero-copy read path | F1 | F0 copies the strings into `Record`; the parse is already simdjson on-demand |
 | 10 | A test of L10 (a failed write leaves the writer refusing, and nothing unwritten appears later) | F1 | needs a way to make an append or a flush fail |
+| 11 | Benchmark controls: hand-written reference rows, so Sub0Perf can tell a changed environment from a changed library. Without them every row also has to clear three times the suite's own spread | F1 | on 2026-11-30 an unchanged row stood 29 % over its baseline and the commit before measured the same |
+| 12 | Name baselines by platform specification, not by machine, as Sub0Canvas does (`tools/platform-id.mjs`) | - | the naming belongs in Sub0Perf, so that every repository gets it from one place |
