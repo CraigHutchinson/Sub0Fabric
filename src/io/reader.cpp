@@ -314,6 +314,16 @@ std::expected<std::unique_ptr<Merger>, std::string> StoreReader::since(const Cur
     const OrderPolicy* policy = findOrderPolicy(order.empty() ? std::string_view{"lamport"} : std::string_view{order});
     if (policy == nullptr) return std::unexpected(std::format("unknown order policy '{}'", order));
 
+    // A position past the end cannot have come from this store as it is, and reading on would silently pass over whatever is appended there next. A damaged
+    // stream is left to report its damage: its count stops short.
+    for (const auto& [writer, position] : cursor.positions()) {
+        const auto it = impl_->streams.find(writer);
+        const bool damaged = it != impl_->streams.end() && std::ranges::any_of(it->second.segments, [](const SegInfo& seg) { return !seg.damage.empty(); });
+        if (!damaged && position > count(writer))
+            return std::unexpected(std::format("the cursor is ahead of the store: it has consumed {} records of writer '{}/{}', which holds {}", position, writer.ns,
+                                               writer.writer, count(writer)));
+    }
+
     std::vector<std::unique_ptr<RecordSource>> sources;
     for (const auto& [writer, s] : impl_->streams) {
         const std::uint64_t from = cursor.position(writer);   // records consumed = the 0-based position of the next one

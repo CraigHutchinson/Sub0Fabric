@@ -1,9 +1,22 @@
 # Where Sub0Fabric stands
 
-Status: living. Rewritten at the end of each working session. Last: 2026-11-24 (F0 built; nothing pushed, nothing tagged).
+Status: living. Rewritten at the end of each working session. Last: 2026-11-30 (the shared contracts settled; nothing tagged).
 
-Read [DESIGN.md](DESIGN.md) for the shape and the byte formats, [BACKLOG.md](BACKLOG.md) for what is next. The decisions are the architecture review's (Sub0Canvas
-`docs/reviews/2026-11-23-fabric-portal-store.md`, D1-D11 and section 5); this repository is its wave W2.
+Read [DESIGN.md](DESIGN.md) for the decisions, the shape and the byte formats, [CONTRACTS.md](CONTRACTS.md) for what is shared and who owns it,
+[BACKLOG.md](BACKLOG.md) for what is next.
+
+## Since F0: the shared contracts (2026-11-30)
+
+Writing the contract as a suite and running it on the code as it was found three defects, each now fixed and held by a test:
+
+* a refused batch left its earlier records buffered, and the next append wrote them (L7);
+* a cursor ahead of its store read as empty, so records appended there later would have been passed over (L8);
+* names kept upper case and trailing dots, so two writers could share a directory where case does not count (section 5). **The names on disk changed**
+  (`_xx` escapes); nothing had adopted the old ones and nothing is tagged.
+
+Added: `testing/log_contract.hpp` and `test_contract` (with the directory store's crash atomicity cut at every byte), `Frontier` (`frontier-1`),
+`conformance/` and `test_conformance`, a layering rule for test support. Not tested: a failed write (L10; BACKLOG item 10). Specified and not built:
+`fabric-ref-1` and the request envelope.
 
 ## Built (F0, the log core)
 
@@ -17,7 +30,7 @@ Read [DESIGN.md](DESIGN.md) for the shape and the byte formats, [BACKLOG.md](BAC
 | journal-1 facade with Squad's `Journal` API; Squad's journal test ported | built | `test_journal1` |
 | section 5 budgets as `Sub0Fabric_Bench`: 31 deterministic metrics (every tier), 10 timing rows, first baseline | built | `perf/metrics.json`, `perf/baselines/croglegion.json` |
 
-`ctest --preset quick` and `--preset full`: 10 of 10 pass (GCC 16, MinGW-w64 UCRT, Ninja). The tests take about 14 s together; `test_store` and `test_journal1` are the slow ones
+`ctest --preset quick` and `--preset full`: 12 of 12 pass (GCC 16, MinGW-w64 UCRT, Ninja; on Linux, GCC 15.2 with benchmarks off, 10 of 10; MSVC not built). The tests take about 14 s together; `test_store` and `test_journal1` are the slow ones
 (truncation at every byte, each with its own directories). Clang 22 builds Fabric's own code clean (checked with Platform's `strerror` deprecation silenced) but fails inside
 Sub0Platform's `file.cpp` on this machine, as Sub0Canvas's optional clang step does.
 
@@ -38,15 +51,14 @@ Deterministic: a tail read of 100 from 1e5 records returns 100, skips 60 (under 
 
 ## Open questions for the owner
 
-1. **Push the first commit** (nothing is pushed; `core.hooksPath` is set to `.githooks` in this clone, the gate runs on push).
-2. **Where Fabric's tag line starts**: Version.cmake gives `0.0.0` until a `v<major>.<minor>` tag. Squad and Canvas pin by commit until then.
-3. **The `lines` framing has no checksum** (it is journal-1 as it is). Should Squad's W5 adoption move new journals to `frames` (checksums, header, rollover) and keep `lines` only to read
+1. **Where Fabric's tag line starts**: Version.cmake gives `0.0.0` until a `v<major>.<minor>` tag. Squad and Canvas pin by commit until then.
+2. **The `lines` framing has no checksum** (it is journal-1 as it is). Should Squad's W5 adoption move new journals to `frames` (checksums, header, rollover) and keep `lines` only to read
    old ones? F0 supports both; the choice is Squad's.
-4. **Platform has no positional or streaming read**: the io layer uses `std::ifstream` for reads and Platform for append, truncate, sync, lock and atomic write. Grow Platform with a `readAt`
+3. **Platform has no positional or streaming read**: the io layer uses `std::ifstream` for reads and Platform for append, truncate, sync, lock and atomic write. Grow Platform with a `readAt`
    (BACKLOG item 8), or leave reads in Fabric?
-5. **Record `time` and `ts`**: canvas events carry a display `time` string, journal-1 a numeric `ts`; neither orders anything. Keep both shapes as they are (F0) or unify at W3.
-6. **The journal facade keeps all records in memory** as Squad's does; offer a streaming `replay` for large journals when Squad adopts it?
-7. The Sub0Log read-only adapter (review D3, W2) is **not in F0**: it needs Sub0Log's segment format, which this review pass did not read (the task named Log as a model only).
+4. **Record `time` and `ts`**: canvas events carry a display `time` string, journal-1 a numeric `ts`; neither orders anything. Keep both shapes as they are (F0) or unify at W3.
+5. **The journal facade keeps all records in memory** as Squad's does; offer a streaming `replay` for large journals when Squad adopts it?
+6. The Sub0Log read-only adapter (review D3, W2) is **not in F0**: it needs Sub0Log's segment format, which this review pass did not read (the task named Log as a model only).
 
 ## What W3 (protocol and projection) needs from F0
 

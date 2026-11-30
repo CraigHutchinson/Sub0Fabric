@@ -1,0 +1,17 @@
+{
+  "_comment": "One writer-name encoding for every backend (docs/CONTRACTS.md section 5): 'names' pairs are [id, encoded]; 'refused' texts are the encoding of no id.",
+  "names": [
+    ["", "_"],
+    ["w-000001", "w-000001"],
+    ["agent/cli", "agent_2fcli"],
+    ["Proj", "_50roj"],
+    ["a_b", "a_5fb"],
+    ["a.", "a_2e"],
+    ["..", "_2e_2e"],
+    ["con", "_63on"],
+    ["com1", "_63om1"],
+    ["console", "console"],
+    ["café", "caf_c3_a9"]
+  ],
+  "refused": ["", "A", "con", "_4", "_zz", "_4A", "_61", "a b", "a/b"]
+}

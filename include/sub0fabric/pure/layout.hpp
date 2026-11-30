@@ -11,10 +11,11 @@
 
 namespace sub0fabric {
 
-/// A namespace or writer id as one path component: letters, digits and `._-` stay, every other byte becomes `%XX` (upper-case hex), the empty string
-/// is `~`, and a leading `.` is encoded so no name is `.` or `..`. Distinct ids give distinct names (the encoding is reversible).
+/// A namespace or writer id as one path component or one git ref component, the same in every backend (docs/CONTRACTS.md section 5): bytes in `[a-z0-9-]`
+/// stand, every other byte (upper case, `_`, `.` and `/` included) is `_` and two lower-case hex digits, the empty string is `_`, and a name Windows
+/// reserves (`con`, `aux`, `com1` ...) has its first byte escaped. Distinct ids give names that differ even where case does not count.
 [[nodiscard]] std::string encodeName(std::string_view id);
-/// The id an `encodeName` result stands for. The error: a malformed escape.
+/// The id an `encodeName` result stands for. The error: text that is not the encoding of any id.
 [[nodiscard]] std::expected<std::string, std::string> decodeName(std::string_view name);
 
 /// `seg-NNNNNN.s0f` for segment number `index` (1-based; six digits, more when needed).

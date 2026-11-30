@@ -1,7 +1,26 @@
 # Design
 
-Status: F0, the log core (W2 of the architecture review). The decisions D1-D11 and the section 5 budgets are the review's, in Sub0Canvas
-`docs/reviews/2026-11-23-fabric-portal-store.md`; this document says what F0 built from them, the byte formats, and where it differs. It does not copy the review.
+Status: F0, the log core (wave W2). This document is the home of the design decisions D1-D11 and the budgets, says what F0 built from them and gives the
+byte formats. What Fabric promises to the projects built on it, and which of them owns what, is [CONTRACTS.md](CONTRACTS.md).
+
+## Decisions
+
+From the architecture review of 2026-11-23 that began Fabric (held in Sub0Canvas's history at `bc0955e~1`; this table is its living form). Code and
+documents cite these ids.
+
+| id | decision |
+|---|---|
+| D1 | Fabric starts as Sub0Squad's journal lifted out, behaviour kept; Sub0Canvas's events are the second user |
+| D2 | modules: `segment` (framing, torn tail, rollover, durability), `record` (kinds as data), `order`, `cursor`, `store`, `transport`, `projection`. Sub0Platform for I/O, simdjson for JSON; no dependency on Canvas, Squad or Log |
+| D3 | Sub0Log is not extended (it drops records by design; a domain log must not). Fabric gets a read-only codec adapter for it |
+| D4 | ordering is data: the order rule is a field of the stream's header (`seq`, `lamport`, later `aligned-time`), served by one streaming merge |
+| D5 | physically per writer, logically per project: "per project" is the reader's merge, never a move of data. A single shared stream is an option, off by default |
+| D6 | a writer is `{namespace, writer}`; ids shown to a browser are opaque |
+| D7 | protocol first: one versioned query and event protocol with golden tests, independent of transport. Two transports prove the seam: stdio JSON lines and native HTTP with server-sent events. Native HTTP is the local default (owner); HTTP/1.1 is required, HTTP/2 the target where tooling supports it (browsers need TLS for it, which Sub0Platform does not have: settle at W4) |
+| D8 | Sub0Squad's portal joins the canvas views and does not become a second app: deep links first, then an integrated shell, then work items as records read through Fabric's merged reader |
+| D9 | proofs of concept for more stores: git notes and SQLite, only far enough to pass the store contract ([CONTRACTS.md](CONTRACTS.md) section 3), built in an optional job and linked by no consumer; one is promoted only if it earns it on the budgets |
+| D10 | one HTTP module, in Fabric `transport` (owner): the family's hand-written server and client move there with their loopback, token, `Origin`, `Host`, path and size checks. Sub0Platform stays mechanism only |
+| D11 | projections are policy: one definition, as data, of the field allowlist, the project list and the opaque ids, read by every viewer |
 
 ## Scope of F0
 
@@ -88,14 +107,15 @@ is the open-for-append recovery and the index build. It reports `offset()` befor
 * **`Merger`** is a streaming k-way merge over `RecordSource`s: one head record per source in a binary heap, O(log k) per record, memory bounded in the number
   of sources, never of records. A source out of its own order is counted (`outOfOrder`), not fatal; a source error stops the merge and is returned.
 * **`Cursor`** (`cursor-1`) is one position per writer (records consumed = the `seq` of the last), not one number for the merged stream, so a record that arrives
-  late below an advanced position is still delivered exactly once (the fix BACKBONE.md section 3.4 names for B2's lamport cursor). Text form: ordered, so
+  late below an advanced position is still delivered exactly once. It is a position in one store; what a reader has **seen**, which may be written into a
+  record and carried between stores, is the `Frontier` (`frontier-1`, [CONTRACTS.md](CONTRACTS.md) section 4) (the fix BACKBONE.md section 3.4 names for B2's lamport cursor). Text form: ordered, so
   equal cursors give equal bytes; stored atomically by the io layer.
 * **`SparseIndex`**: the offset of every 64th record per segment; `since` seeks to the nearest entry and decodes at most 63 records it does not return.
 
 ## Directory store
 
 ```
-<root>/<ns>/<writer>/seg-000001.s0f, seg-000002.s0f, ...     Layout::perWriter (default): ns and writer percent-encoded, empty = "~"
+<root>/<ns>/<writer>/seg-000001.s0f, seg-000002.s0f, ...     Layout::perWriter (default): ns and writer encoded (CONTRACTS.md section 5)
 <root>/seg-000001.s0f                                          Layout::shared: the root is one stream, one process at a time
 <dir>/journal-000001.ndjson                                    the lines framing, in either place
 <dir>/.lock                                                    held by an open writer (WriterOptions::lock)
@@ -103,7 +123,9 @@ is the open-for-append recovery and the index build. It reports `offset()` befor
 
 **Writer** (`StoreWriter`): one writer owns a stream, so append takes no lock between writers and is O(1): the record is encoded once into a reused buffer and
 written with one `AppendFile::append`. Durability is a policy (`perRecord`, `perBatch` default, `interval`); `appendBatch` is one write per segment and one
-flush, the unit later transports and the git-ref store commit by. Opening **recovers**: the active segment is scanned in chunks (frames: checksums only, no decode),
+flush, the unit later transports and the git-ref store commit by. A batch is checked and encoded whole before any of it is written, so a refusal writes
+nothing; a batch may still be split by a rollover or a crash, and what survives is a leading part of it (CONTRACTS.md L11). After a failed write the writer
+takes nothing more until reopened (L10). Opening **recovers**: the active segment is scanned in chunks (frames: checksums only, no decode),
 a torn tail is truncated, an untouched torn header is rewritten (its `first` taken from the segment before it), and damage before the tail refuses the open
 (an append would bury it). The segment rolls at `maxSegmentBytes` (frames only; a lines file is one segment, as journal-1 is); the next header's `first` continues the
 count. A second writer on the same stream is refused by the lock, which is how "one writer per segment" is enforced rather than assumed.
@@ -114,7 +136,7 @@ index and count; `refresh` finds new segments and extends the scan from where it
 `StreamSource` per stream with unread records (the plan is copied, so it survives a refresh), seeks each to the nearest index entry at or before the cursor, and
 returns a `Merger`. Memory: one chunk (64 KiB) per stream and one head record per stream, however long the logs; records per read: those returned, plus at most
 `indexEvery - 1` skipped per stream (`ReadStats` counts them, `test_store` and the benchmarks check it as a fact). A stream that stops early is an error naming the file
-(a segment shorter than its scan), and damage found by the scan is reported by `streams()` and by the read when it reaches it, after the records before it.
+(a segment shorter than its scan); a cursor ahead of what was scanned is refused (L8), and damage found by the scan is reported by `streams()` and by the read when it reaches it, after the records before it.
 Streams with different order policies are an error until one is named (`orderOverride`); a `lines` stream's shape is found from its first line by `detectShape`.
 
 **Cursors** (`io/cursor_file.hpp`): `loadCursor`/`saveCursor`, atomic replace through Platform's `writeFileAtomic`. A reader advances its cursor only after it

@@ -4,7 +4,7 @@ include_guard(GLOBAL)
 include(${CMAKE_CURRENT_LIST_DIR}/get_cpm.cmake)
 
 # Sub0Platform: files (append, truncate, sync, atomic replace, locks) for the I/O layer, and the test helper (testing/check.hpp). The pure layer
-# links nothing from it (cmake/CheckLayers.cmake). Same pin as Sub0Canvas.
+# links nothing from it (cmake/CheckLayers.cmake). The family's pins are to become one tag (docs/BACKLOG.md, P1).
 CPMAddPackage(NAME Sub0Platform
   GIT_REPOSITORY https://github.com/CraigHutchinson/Sub0Platform.git
   GIT_TAG 5feccdf226046cc790214bc30793832a1888ce4b

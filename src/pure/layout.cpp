@@ -7,51 +7,53 @@ namespace sub0fabric {
 
 namespace {
 
-bool plain(char c, bool first) noexcept
+bool plain(char c) noexcept { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; }
+
+/// A name Windows keeps for a device, whatever the directory: it cannot be a file or a folder there.
+bool reservedName(std::string_view name) noexcept
 {
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-') return true;
-    return c == '.' && !first;
+    if (name == "con" || name == "prn" || name == "aux" || name == "nul") return true;
+    return name.size() == 4 && (name.starts_with("com") || name.starts_with("lpt")) && name[3] >= '0' && name[3] <= '9';
 }
 
 int hexValue(char c) noexcept
 {
     if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
     return -1;
 }
+
+std::string escaped(char c) { return std::format("_{:02x}", static_cast<unsigned>(static_cast<unsigned char>(c))); }
 
 }  // namespace
 
 std::string encodeName(std::string_view id)
 {
-    if (id.empty()) return "~";
+    if (id.empty()) return "_";
     std::string out;
     out.reserve(id.size());
-    bool first = true;
     for (const char c : id) {
-        if (plain(c, first)) {
-            out.push_back(c);
-        } else {
-            out += std::format("%{:02X}", static_cast<unsigned>(static_cast<unsigned char>(c)));
-        }
-        first = false;
+        if (plain(c)) out.push_back(c);
+        else out += escaped(c);
     }
+    if (reservedName(out)) out = escaped(out.front()) + out.substr(1);
     return out;
 }
 
 std::expected<std::string, std::string> decodeName(std::string_view name)
 {
-    if (name == "~") return std::string{};
+    if (name == "_") return std::string{};
     std::string out;
     for (std::size_t i = 0; i < name.size(); ++i) {
-        if (name[i] != '%') { out.push_back(name[i]); continue; }
-        if (i + 2 >= name.size()) return std::unexpected("truncated %-escape in a name");
+        if (name[i] != '_') { out.push_back(name[i]); continue; }
+        if (i + 2 >= name.size()) return std::unexpected("truncated escape in a name");
         const int hi = hexValue(name[i + 1]), lo = hexValue(name[i + 2]);
-        if (hi < 0 || lo < 0) return std::unexpected("bad %-escape in a name");
+        if (hi < 0 || lo < 0) return std::unexpected("bad escape in a name");
         out.push_back(static_cast<char>(hi * 16 + lo));
         i += 2;
     }
+    // One id has one name: any other spelling is not a name this library made.
+    if (name.empty() || encodeName(out) != name) return std::unexpected("not the encoding of any id");
     return out;
 }
 

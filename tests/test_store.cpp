@@ -235,11 +235,14 @@ int main()
             const auto info = rd->streams();
             CHECK_EQ(info[0].records, 200u);
             CHECK_EQ(info[0].segments, segs);
-            for (std::uint64_t from : {0u, 1u, 7u, 8u, 9u, 63u, 64u, 100u, 150u, 199u, 200u, 250u}) {
+            Cursor past;
+            past.set({"p", "w"}, 250);
+            CHECK(!rd->since(past).has_value());   // ahead of the stream: an error, not an empty read
+            for (std::uint64_t from : {0u, 1u, 7u, 8u, 9u, 63u, 64u, 100u, 150u, 199u, 200u}) {
                 Cursor c;
                 c.set({"p", "w"}, from);
                 const auto got = drain(*rd, c);
-                const std::size_t expected = from >= 200 ? 0 : 200 - from;
+                const std::size_t expected = 200 - from;
                 CHECK_EQ(got.size(), expected);
                 for (std::size_t i = 0; i < got.size(); ++i) CHECK_EQ(got[i].seq, from + i + 1);
             }

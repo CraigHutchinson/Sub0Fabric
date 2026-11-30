@@ -6,13 +6,14 @@ open and never loses an earlier record. Records are JSON, framed with checksums 
 so a reader that does not know a kind never rewrites it.
 
 Status: **F0, the log core** (pure layer and directory store). The protocol and projection (W3) and the transports (W4) are next; see
-[docs/BACKLOG.md](docs/BACKLOG.md). Design: [docs/DESIGN.md](docs/DESIGN.md).
+[docs/BACKLOG.md](docs/BACKLOG.md). Design: [docs/DESIGN.md](docs/DESIGN.md). Contracts, and who owns what:
+[docs/CONTRACTS.md](docs/CONTRACTS.md).
 
 ## What is in F0
 
 | layer | contents |
 |---|---|
-| `sub0fabric::pure` | record and shapes (`journal-1`, `canvas-event-1`), CRC-32C, frame and line framing, segment header, torn-tail scanner, sparse offset index, order policies and the streaming k-way merge, durable cursors |
+| `sub0fabric::pure` | record and shapes (`journal-1`, `canvas-event-1`), CRC-32C, frame and line framing, segment header, torn-tail scanner, sparse offset index, order policies and the streaming k-way merge, durable cursors, frontiers |
 | `sub0fabric::io` | directory store: per-writer segment files, appending writer with a durability policy, merging reader (`since(cursor)`), the `journal-1` facade with Sub0Squad's `Journal` API |
 
 ## Use

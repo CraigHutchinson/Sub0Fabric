@@ -23,7 +23,7 @@ std::string perr(const sub0platform::PlatformError& e) { return e.message; }
 
 StoreWriter::~StoreWriter()
 {
-    if (file_.isOpen() && (dirty_ || !buffer_.empty())) {
+    if (file_.isOpen() && !failed_ && (dirty_ || !buffer_.empty())) {
         (void)flushBuffer();
         (void)file_.sync();
     }
@@ -170,36 +170,49 @@ std::expected<std::uint64_t, std::string> StoreWriter::append(Record& r)
     return appendBatch(std::span<Record>{&r, 1});
 }
 
+std::unexpected<std::string> StoreWriter::fail(std::string why)
+{
+    failed_ = true;
+    buffer_.clear();   // what was not written never will be: a later append must not carry part of a batch whose caller was told it failed
+    return std::unexpected(std::move(why));
+}
+
 std::expected<std::uint64_t, std::string> StoreWriter::appendBatch(std::span<Record> records)
 {
     if (!file_.isOpen()) return std::unexpected("store writer is not open");
+    if (failed_) return std::unexpected("an earlier write failed, so what the stream holds is unknown: reopen the writer");
     if (records.empty()) return nextSeq_ - 1;
+
+    // Check and encode the whole batch first: a refusal writes nothing, spends no position and leaves the writer as it was (CONTRACTS.md L7).
+    staged_.clear();
+    ends_.clear();
+    std::uint64_t seq = nextSeq_;
     for (Record& r : records) {
         if (codec_->carriesWriter()) {
             if (r.writer == WriterId{}) r.writer = writer_;
             else if (r.writer != writer_) return std::unexpected(std::format("record names writer '{}/{}' but this stream belongs to '{}/{}'", r.writer.ns, r.writer.writer, writer_.ns, writer_.writer));
         }
-        r.seq = nextSeq_;
-        const std::size_t before = buffer_.size();
-        if (auto encoded = appendRecord(buffer_, options_.framing, *codec_, r); !encoded) {
-            buffer_.resize(before);
-            return std::unexpected(encoded.error());
+        r.seq = seq++;
+        if (auto encoded = appendRecord(staged_, options_.framing, *codec_, r); !encoded) return std::unexpected(encoded.error());
+        ends_.push_back(staged_.size());
+    }
+
+    // Write it. From here a failure leaves the stream in an unknown state, so the writer takes nothing more.
+    std::size_t begin = 0;
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const std::size_t length = ends_[i] - begin;
+        // Roll before the segment passes its limit. A segment always holds at least one record.
+        if (options_.framing == Framing::frames && segmentBytes_ + buffer_.size() + length > options_.maxSegmentBytes && segmentRecords_ > 0) {
+            if (auto flushed = flushBuffer(); !flushed) return fail(flushed.error());
+            if (auto synced = file_.sync(); !synced) return fail("flush failed: " + perr(synced.error()));
+            if (auto begun = beginSegment(segmentNumber_ + 1, records[i].seq - 1); !begun) return fail(begun.error());
         }
+        buffer_.append(staged_, begin, length);
+        begin = ends_[i];
         ++nextSeq_;
-        // Roll before the segment passes its limit: the record just encoded begins the next segment. A segment always holds at least one record.
-        if (options_.framing == Framing::frames && segmentBytes_ + buffer_.size() > options_.maxSegmentBytes && segmentRecords_ > 0) {
-            const std::string pending = buffer_.substr(before);
-            buffer_.resize(before);
-            if (auto flushed = flushBuffer(); !flushed) return std::unexpected(flushed.error());
-            if (auto synced = file_.sync(); !synced) return std::unexpected("flush failed: " + perr(synced.error()));
-            if (auto begun = beginSegment(segmentNumber_ + 1, r.seq - 1); !begun) return std::unexpected(begun.error());
-            nextSeq_ = r.seq + 1;
-            segmentRecords_ = 0;
-            buffer_ = pending;
-        }
         ++segmentRecords_;
     }
-    if (auto flushed = flushBuffer(); !flushed) return std::unexpected(flushed.error());
+    if (auto flushed = flushBuffer(); !flushed) return fail(flushed.error());
     if (auto after = afterAppend(records.size() > 1); !after) return std::unexpected(after.error());
     return nextSeq_ - 1;
 }
@@ -207,8 +220,9 @@ std::expected<std::uint64_t, std::string> StoreWriter::appendBatch(std::span<Rec
 std::expected<void, std::string> StoreWriter::sync()
 {
     if (!file_.isOpen()) return std::unexpected("store writer is not open");
-    if (auto flushed = flushBuffer(); !flushed) return flushed;
-    if (auto synced = file_.sync(); !synced) return std::unexpected("flush failed: " + perr(synced.error()));
+    if (failed_) return std::unexpected("an earlier write failed, so what the stream holds is unknown: reopen the writer");
+    if (auto flushed = flushBuffer(); !flushed) return fail(flushed.error());
+    if (auto synced = file_.sync(); !synced) return fail("flush failed: " + perr(synced.error()));
     dirty_ = false;
     lastSync_ = std::chrono::steady_clock::now();
     return {};

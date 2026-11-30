@@ -172,7 +172,7 @@ int main()
 
     // Names: reversible, safe, distinct.
     {
-        for (std::string_view id : {"", "w-000001", "a/b", "..", ".", ".hidden", "sp ace", "100%", "caf\xC3\xA9", "~", "a\\b:c*?\"<>|"}) {
+        for (std::string_view id : {"", "w-000001", "a/b", "..", ".", ".hidden", "sp ace", "100%", "caf\xC3\xA9", "~", "a\\b:c*?\"<>|", "A", "a.", "_", "con", "com1", "Con"}) {
             const std::string enc = encodeName(id);
             CHECK(enc != "." && enc != "..");
             CHECK(enc.find_first_of("/\\:*?\"<>| ") == std::string::npos);
@@ -180,7 +180,13 @@ int main()
             CHECK(dec.has_value() && *dec == id);
         }
         CHECK(encodeName("~") != encodeName(""));
-        CHECK(!decodeName("%4").has_value() && !decodeName("%ZZ").has_value());
+        // Ids that differ only in case, or by what a file system drops, keep different names where case does not count.
+        CHECK_EQ(encodeName("A"), std::string{"_41"});
+        CHECK_EQ(encodeName("a."), std::string{"a_2e"});
+        CHECK_EQ(encodeName(""), std::string{"_"});
+        CHECK_EQ(encodeName("con"), std::string{"_63on"});
+        CHECK(!decodeName("_4").has_value() && !decodeName("_zz").has_value() && !decodeName("_4A").has_value());
+        CHECK(!decodeName("A").has_value() && !decodeName("con").has_value() && !decodeName("_61").has_value() && !decodeName("").has_value());
         CHECK_EQ(segmentFileName(1), std::string{"seg-000001.s0f"});
         CHECK_EQ(segmentFileName(1234567), std::string{"seg-1234567.s0f"});
         CHECK(parseSegmentFileName("seg-000012.s0f") == 12u);

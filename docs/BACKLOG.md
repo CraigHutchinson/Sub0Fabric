@@ -1,6 +1,30 @@
 # Backlog
 
-What is next, in order. The wave numbers are those of the architecture review (Sub0Canvas `docs/reviews/2026-11-23-fabric-portal-store.md`, section 6).
+What is next, in order. The wave numbers (W1 to W7) are the plan Fabric began with; the decisions they build are in [DESIGN.md](DESIGN.md).
+
+## Adoption plan
+
+How the family comes to build on [CONTRACTS.md](CONTRACTS.md). Each package has one owning repository, which alone edits its own files; it names the module
+it makes or changes and what proves it done. Sub0Canvas's briefs for its packages live in its own repository.
+
+| id | owner | package: module | clauses | needs | done when |
+|---|---|---|---|---|---|
+| P1 | Sub0Platform, then each consumer | a release tag with the Windows compiler support, and every consumer pinning that tag (CPM takes the first declared, so two pins build one of them silently) | | | Canvas, Squad, LlmEngine and Fabric pin one tag, and a family check says so |
+| A1 | Sub0Canvas | the request envelope as a module of its own, lifted out of `query-1` | E1 to E6 | | `query-1`'s bytes and metrics are unchanged and `review-1` can use the module |
+| A2 | Sub0Canvas | one event codec, and its logs behind the contract | R1 to R3, L0 to L13 | P1 | its tests run `conformance/canvas-event-1.json` and `checkLogContract` (a test-only dependency on Fabric, by commit until F1) |
+| A3 | Sub0Canvas | the git ref store, in `app/` first | `fabric-ref-1`, L, section 5 | A2 | it passes `checkLogContract` as a `whole` backend and `writer-names.json` |
+| A4 | Sub0Canvas | `review-1` commands | E1 to E6 | A1 | its golden responses |
+| A5 | Sub0Canvas | per-writer acknowledgement in the core | C1 to C5, W2 | A4 | it passes `frontier-1.json`, and the late event its tests pin as missed is delivered once |
+| A6 | Sub0Canvas | `events` over the store resumes by frontier | E7 | A5 | a late event is neither repeated nor skipped between pages |
+| F1 | Sub0Fabric | tag v0.1.0 | | A2 | the suite has passed from outside this repository, and L10 has a test |
+| A7 | Sub0Canvas | `app/` on the directory store, with the one-time converter; `FileLog` retired | section 6 | F1, A5 | a converted document replays to the same snapshot, byte for byte |
+| F2 | Sub0Fabric | W3: `protocol` and `projection` modules, lifting A1's envelope | E, D7, D11 | A1, A4, F1 | `query-1` and `review-1` golden tests pass over it |
+| F3 | Sub0Fabric | W6: the git ref store moves here from Canvas | `fabric-ref-1` | A3, F1 | the same suite passes and Canvas deletes its copy |
+
+A1 and P1 can start now. **A1 comes before A4**, and **A2 before A3**: otherwise a second envelope or a second log contract is written first. Squad's
+journal moving onto Fabric (W5) is its own repository's brief and needs F2's protocol for its portal, not for its journal.
+
+## Library items
 
 | # | item | wave | note |
 |---|---|---|---|
@@ -10,6 +34,7 @@ What is next, in order. The wave numbers are those of the architecture review (S
 | 4 | Sidecar sparse index, a disposable per-user cache keyed by segment id (review A19), so a cold `since(cursor)` does not scan the segment | F1 | F0 builds the index in memory on first open and extends it as the segment grows |
 | 5 | Live fan-out: one in-memory ring of recent records shared by every subscriber, cursor-addressed | W4 | review section 5 |
 | 6 | Rollover for the NDJSON framing (the journal-1 file is one segment; the frame framing rolls over at `maxSegmentBytes`) | F1 | needs a decision on how a line segment names its first position |
-| 7 | Store contract suite shared with the git-ref, git-notes and SQLite proofs of concept (review D9) | W6 | the contract is: append, `since(cursor)`, atomic batch |
+| 7 | The git-notes and SQLite proofs of concept (D9) against the store contract | W6 | the suite is built (`testing/log_contract.hpp`); the backends are not |
 | 8 | Platform gap: a streaming, positional read (`readAt`) in Sub0Platform; the io layer uses `std::ifstream` for reads today | - | owner decides whether Platform grows it |
 | 9 | Record views (`RecordView` with string_views into the frame buffer) for the zero-copy read path | F1 | F0 copies the strings into `Record`; the parse is already simdjson on-demand |
+| 10 | A test of L10 (a failed write leaves the writer refusing, and nothing unwritten appears later) | F1 | needs a way to make an append or a flush fail |

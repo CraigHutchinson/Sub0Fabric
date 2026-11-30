@@ -75,8 +75,13 @@ public:
     /// Append `r`: its `seq` is set to the next position, and for a shape that carries its writer an empty writer is stamped with this one (another is an
     /// error). Returns the `seq`. Flushing follows the durability policy.
     [[nodiscard]] std::expected<std::uint64_t, std::string> append(Record& r);
-    /// Append every record with one write per segment and one flush: the unit of durability and, later, of a git commit (review section 5). Returns the last `seq`.
+    /// Append every record with one write per segment and one flush: the unit of durability. Returns the last `seq`. A batch is checked whole before anything is
+    /// written: a refusal writes nothing and leaves the writer usable (the records' `seq` and `writer` are then unspecified). Across a crash the batch is
+    /// `prefix`-atomic (CONTRACTS.md L11): the stream may keep its first records only, never a later one without an earlier one.
     [[nodiscard]] std::expected<std::uint64_t, std::string> appendBatch(std::span<Record> records);
+    /// True once a write or a flush has failed: what the stream holds is then unknown, every later append and sync is refused, and reopening the stream
+    /// recovers it (CONTRACTS.md L10).
+    [[nodiscard]] bool failed() const noexcept { return failed_; }
     /// Flush what was written to the device.
     [[nodiscard]] std::expected<void, std::string> sync();
 
@@ -93,6 +98,7 @@ private:
     [[nodiscard]] std::expected<void, std::string> beginSegment(std::uint64_t number, std::uint64_t first);
     [[nodiscard]] std::expected<void, std::string> flushBuffer();
     [[nodiscard]] std::expected<void, std::string> afterAppend(bool batch);
+    [[nodiscard]] std::unexpected<std::string> fail(std::string why);
 
     sub0platform::AppendFile file_;
     std::optional<sub0platform::FileLock> lock_;
@@ -106,7 +112,10 @@ private:
     std::uint64_t segmentBytes_ = 0;
     std::uint64_t segmentRecords_ = 0;   ///< records in the segment being appended to, pending ones included
     std::uint64_t recoveredBytes_ = 0;
-    std::string buffer_;   ///< encoded records not yet written
+    std::string buffer_;                ///< encoded records not yet written
+    std::string staged_;                ///< the batch being appended, encoded whole before any of it is written (kept for its capacity)
+    std::vector<std::size_t> ends_;     ///< where each record of `staged_` ends
+    bool failed_ = false;
     bool dirty_ = false;
     std::chrono::steady_clock::time_point lastSync_{};
 };
@@ -162,8 +171,9 @@ public:
     [[nodiscard]] std::uint64_t count(const WriterId& writer) const;
 
     /// Every record after `cursor`, merged across writers under the streams' order policy (`orderOverride`: that policy instead), as a pull stream that holds
-    /// one chunk per stream: O(records returned) plus at most `indexEvery - 1` records skipped per stream after the index seek. The error: streams with
-    /// different order policies (name one in `orderOverride`).
+    /// one chunk per stream: O(records returned) plus at most `indexEvery - 1` records skipped per stream after the index seek. The errors: streams with
+    /// different order policies (name one in `orderOverride`); a cursor ahead of the store as last scanned (it has consumed more of a stream than is there,
+    /// or names a stream that is not: another store's cursor, records that were lost, or a reader that wants `refresh`).
     [[nodiscard]] std::expected<std::unique_ptr<Merger>, std::string> since(const Cursor& cursor, std::string_view orderOverride = {}) const;
 
     [[nodiscard]] const ReadStats& stats() const noexcept { return *stats_; }

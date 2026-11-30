@@ -1,0 +1,22 @@
+{
+  "_comment": "The canvas-event-1 record shape (docs/CONTRACTS.md section 2). 'same' lines read and write back to the same bytes; 'rewritten' pairs read as the first and write as the second; 'refused' lines are not this shape. Every implementation of the shape runs these: Sub0Fabric's codec and Sub0Canvas's event codec.",
+  "same": [
+    "{\"kind\":\"item.put@1\",\"writer\":{\"namespace\":\"proj\",\"writer\":\"w-000001\"},\"lamport\":1,\"subject\":\"a/b\",\"time\":\"2026-11-24T10:00:00Z\",\"payload\":{\"title\":\"q\\\"uote\",\"anchors\":[{\"line\":12}]}}",
+    "{\"kind\":\"future.kind@7\",\"writer\":{\"namespace\":\"\",\"writer\":\"w\"},\"lamport\":40,\"subject\":\"\",\"time\":\"\",\"payload\":{\"n\":1.5e-3,\"big\":12345678901234,\"u\":\"é\"},\"future\":{\"a\":[true,null]},\"n\":5}",
+    "{\"kind\":\"plain@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":18446744073709551,\"subject\":\"s\",\"time\":\"t\",\"payload\":[1,\"two\",{}]}"
+  ],
+  "rewritten": [
+    ["{\"kind\":\"bare@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":2}", "{\"kind\":\"bare@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":2,\"subject\":\"\",\"time\":\"\",\"payload\":{}}"],
+    ["{\"lamport\":3,\"payload\":{ \"spaced\" : 1 } ,\"time\":\"\",\"later\":\"kept\",\"subject\":\"\",\"writer\":{\"writer\":\"w\",\"namespace\":\"n\"},\"kind\":\"order@1\"}", "{\"kind\":\"order@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":3,\"subject\":\"\",\"time\":\"\",\"payload\":{ \"spaced\" : 1 },\"later\":\"kept\"}"]
+  ],
+  "refused": [
+    "{\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":1}",
+    "{\"kind\":\"\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":1}",
+    "{\"kind\":\"a@1\",\"lamport\":1}",
+    "{\"kind\":\"a@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"}}",
+    "{\"kind\":\"a@1\",\"writer\":{\"namespace\":\"n\",\"writer\":\"w\"},\"lamport\":-1}",
+    "{\"kind\":\"a@1\",\"writer\":\"w\",\"lamport\":1}",
+    "[1]",
+    "not json"
+  ]
+}

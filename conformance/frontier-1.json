@@ -1,0 +1,33 @@
+{
+  "_comment": "frontier-1 (docs/CONTRACTS.md section 4). 'join': joining the two texts in either order writes 'result'. 'covers': whether the frontier covers a record of that writer and lamport. 'refused': not a frontier-1 text.",
+  "join": [
+    {
+      "a": "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"h1\",\"writer\":\"agent/a\",\"lamport\":7},{\"namespace\":\"h2\",\"writer\":\"person/p\",\"lamport\":2}]}",
+      "b": "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"h1\",\"writer\":\"agent/a\",\"lamport\":4},{\"namespace\":\"h1\",\"writer\":\"agent/b\",\"lamport\":9}]}",
+      "result": "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"h1\",\"writer\":\"agent/a\",\"lamport\":7},{\"namespace\":\"h1\",\"writer\":\"agent/b\",\"lamport\":9},{\"namespace\":\"h2\",\"writer\":\"person/p\",\"lamport\":2}]}"
+    },
+    {
+      "a": "{\"format\":\"frontier-1\",\"writers\":[]}",
+      "b": "{\"format\":\"frontier-1\",\"writers\":[]}",
+      "result": "{\"format\":\"frontier-1\",\"writers\":[]}"
+    }
+  ],
+  "covers": {
+    "frontier": "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"h1\",\"writer\":\"agent/a\",\"lamport\":7}]}",
+    "cases": [
+      { "namespace": "h1", "writer": "agent/a", "lamport": 1, "covered": true },
+      { "namespace": "h1", "writer": "agent/a", "lamport": 7, "covered": true },
+      { "namespace": "h1", "writer": "agent/a", "lamport": 8, "covered": false },
+      { "namespace": "h2", "writer": "agent/a", "lamport": 3, "covered": false },
+      { "namespace": "h1", "writer": "agent/b", "lamport": 3, "covered": false },
+      { "namespace": "h1", "writer": "agent/a", "lamport": 0, "covered": false }
+    ]
+  },
+  "refused": [
+    "{\"format\":\"cursor-1\",\"positions\":[]}",
+    "{\"format\":\"frontier-1\"}",
+    "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"n\",\"writer\":\"w\",\"lamport\":0}]}",
+    "{\"format\":\"frontier-1\",\"writers\":[{\"namespace\":\"n\",\"lamport\":2}]}",
+    "[]"
+  ]
+}

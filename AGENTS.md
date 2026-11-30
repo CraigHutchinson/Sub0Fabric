@@ -1,7 +1,8 @@
 # Working in Sub0Fabric
 
 Instructions for agents and people continuing this project. Start with [docs/RESUME.md](docs/RESUME.md) (where it stands), then
-[docs/DESIGN.md](docs/DESIGN.md) (the shape, the byte formats, how it follows the architecture review) and [docs/BACKLOG.md](docs/BACKLOG.md) (what is next).
+[docs/DESIGN.md](docs/DESIGN.md) (the decisions, the shape and the byte formats), [docs/CONTRACTS.md](docs/CONTRACTS.md) (what is shared, and who owns what)
+and [docs/BACKLOG.md](docs/BACKLOG.md) (what is next).
 
 style-profile: sub0
 overlay: none
@@ -10,13 +11,13 @@ overlay: none
 
 Sub0Fabric is the family's **append-only, per-writer, crash-safe record log** with a **streaming merging reader**: the one mechanism that Sub0Squad's
 job journal (`journal-1`), Sub0Canvas's event log and (later) other domain logs share. It is a C++23 library, namespace `sub0fabric`, in two layers
-(`pure`, `io`). It depends on Sub0Platform (files) and simdjson (JSON), and **on no other Sub0 project**: Squad and Canvas depend on Fabric, never the
-reverse. Its design is settled by the architecture review in Sub0Canvas, `docs/reviews/2026-11-23-fabric-portal-store.md` (D1-D11 and the section 5
-budgets); this repository links to it rather than copying it.
+(`pure`, `io`). It depends on Sub0Platform (the operating-system layer below it: files, locks) and simdjson (JSON), and on **no other Sub0 library**: Squad and
+Canvas depend on Fabric, never the reverse. Its design decisions are its own ([docs/DESIGN.md](docs/DESIGN.md), "Decisions").
 
 | read | for |
 |---|---|
-| [docs/DESIGN.md](docs/DESIGN.md) | layers, record shapes, segment and frame byte formats, ordering, cursors, the store, the budgets and how each is measured |
+| [docs/CONTRACTS.md](docs/CONTRACTS.md) | the contracts other repositories build to, who owns what, and each module's responsibility |
+| [docs/DESIGN.md](docs/DESIGN.md) | the decisions, layers, record shapes, segment and frame byte formats, ordering, cursors, the store, the budgets and how each is measured |
 | [docs/RESUME.md](docs/RESUME.md) | what is built, the last results, what waits on the owner |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | what is next (W3 protocol and projection, W4 transports, the Sub0Log adapter, sidecar indexes) |
 | [README.md](README.md) | using the library |
@@ -24,7 +25,8 @@ budgets); this repository links to it rather than copying it.
 ## Layout
 
 * `include/sub0fabric/pure/*.hpp`, `src/pure/*.cpp`: the **pure** layer (`sub0fabric::pure`): record, codecs, order and merge, cursor, segment byte
-  format. No I/O, no clock, no threads, no environment. simdjson stays private to the sources.
+  format, both cursors. No I/O, no clock, no threads, no environment. simdjson stays private to the sources.
+* `include/sub0fabric/testing/*.hpp`: the log contract as code, for any backend in any repository (pure only). `conformance/`: the shared vectors.
 * `include/sub0fabric/io/*.hpp`, `src/io/*.cpp`: the **io** layer (`sub0fabric::io`): the directory store (writer, reader, merging reader, the
   journal-1 facade) over Sub0Platform. May include pure; pure never includes io (`cmake/CheckLayers.cmake`, test `layering`).
 * `tests/`: one executable per area; the list, with area and tier, is `cmake/Tests.cmake`. `tests/fixtures/`: data by kind, with origin in
@@ -55,6 +57,13 @@ point at local checkouts (`CPM_Sub0Perf_SOURCE`, and `CPM_Sub0Platform_SOURCE` w
 * `[[nodiscard]]` on functions whose result matters; `std::expected<T, std::string>` for fallible operations; no exceptions across the public API.
 * Line length about 160; comments explain why, and cite the review decision (D1-D11) or the DESIGN section a rule comes from.
 * The pure layer is deterministic: the same bytes in, the same bytes out, on every machine.
+
+## The contracts are binding
+
+* A change to a clause of [CONTRACTS.md](docs/CONTRACTS.md) or to a vector in `conformance/` is a design change: say which in the commit, and update the
+  table of implementations (section 8).
+* A new backend runs `checkLogContract` and declares its crash atomicity and durability (L11, L12) before anything uses it.
+* A module keeps the one responsibility its row in CONTRACTS.md section 1 gives it. A new module gets a row there, and a layer rule if it needs one.
 
 ## Rules (the owner's standing rules)
 
