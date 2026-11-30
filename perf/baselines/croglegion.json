@@ -43,9 +43,9 @@
       "rounds": 5
     },
     "decode canvas-event-1 line (simdjson on-demand)": {
-      "median_ns": 143.463,
-      "cv": 0.0116,
-      "rounds": 5
+      "median_ns": 178.122,
+      "cv": 0.0332,
+      "rounds": 14
     },
     "decode journal-1 line (simdjson on-demand)": {
       "median_ns": 95.112,
@@ -78,5 +78,18 @@
     }
   },
   "pairs": {},
-  "accepted": []
+  "accepted": [
+    {
+      "date": "2026-11-30",
+      "commit": "c09a055621690ac4ea75fe6995a795ce29d1cf75",
+      "reason": "Drift, not a code change: codec.cpp and the benchmark are unchanged since ba73617, and ba73617 rebuilt on 2026-11-30 measured 177.6 ns against 183.8 ns for the new code over 60 alternating rounds (+3.2 %, within tolerance). Why the row left its 143.5 ns baseline is not known; docs/BACKLOG.md item 11 (benchmark controls).",
+      "benchmarks": {
+        "decode canvas-event-1 line (simdjson on-demand)": {
+          "from_ns": 143.463,
+          "to_ns": 178.122,
+          "change": 0.2416
+        }
+      }
+    }
+  ]
 }
