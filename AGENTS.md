@@ -75,9 +75,10 @@ This list is complete. Everything an agent or a person needs to work here is in 
   [forge rule](https://github.com/CraigHutchinson/.github/blob/main/docs/forge.md). Test labels are one tier plus `area:<name>`. Follow them; a departure is recorded with its reason, and a
   change to a convention is made there first.
 * **Nothing leaves the machine**: no frontier model, no uploading of code or data. Ask before downloads, installs or credentials.
-* **Commit as you go** to `main` (fetch, rebase, build, test); **never push without the owner**; never force-push or skip hooks; never stash,
-  reset or switch branches in a checkout another session shares; `git add` specific paths, commit only your own files. Commit as the identity
-  already set in the clone, with a `Co-Authored-By` trailer for the agent.
+* **Commit as you go** to `main` (fetch, rebase, build, test); **pushing and merging done work is permitted** (owner, 2026-12-01: "Remember standing rule
+  that pushing and merging done work is permitted for all Sub0 projects"): once work is done and its checks pass, push and merge it without asking, then say
+  what went where. It covers done work only. Never force-push or skip hooks; never stash, reset or switch branches in a checkout another session shares;
+  `git add` specific paths, commit only your own files. Commit as the identity already set in the clone, with a `Co-Authored-By` trailer for the agent.
 * **Clean up as you go**: delete merged or superseded branches, worktrees and stale folders after checking they are merged or superseded.
 * **This is a public repository: never name or link a private repository** (the pre-push gate checks, `private_names.py`; run
   `python <.github>/tools/ci/private_names.py --tree --repo .`). Closed-source references are described by shape and numbers only.
