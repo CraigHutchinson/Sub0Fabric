@@ -1,9 +1,16 @@
 # Where Sub0Fabric stands
 
-Status: living. Rewritten at the end of each working session. Last: 2026-11-30 (the shared contracts settled; nothing tagged).
+Status: living. Rewritten at the end of each working session. Last: 2026-12-01 (the first outside implementation of the contracts; nothing tagged).
 
 Read [DESIGN.md](DESIGN.md) for the decisions, the shape and the byte formats, [CONTRACTS.md](CONTRACTS.md) for what is shared and who owns it,
 [BACKLOG.md](BACKLOG.md) for what is next.
+
+## The first outside implementation (2026-12-01)
+
+Sub0Canvas built the git ref store, per-writer acknowledgement and `review-1` to these contracts, and its tests run this repository's suite and vectors against
+them; both git ref and in-memory logs passed on the first run. Building it added three statements to [CONTRACTS.md](CONTRACTS.md): a paged answer carries its
+frontier with the last page only (C4), `fabric-ref-1`'s commit identity is named, and a git runner removes the inherited repository variables. Where each
+implementation stands is that page's section 8.
 
 ## Since F0: the shared contracts (2026-11-30)
 

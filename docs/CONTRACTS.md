@@ -108,7 +108,9 @@ They answer different questions and are not interchangeable.
   other is not a cut: a record can land in the first after it was read and before a later one in the second is. A reader takes the cut by reading where both
   stores end, reading again, and using the ends only when the two readings agree (streams only grow, so both held at one instant), or by holding the writer's
   lock.
-* **C4.** A frontier issued with a filtered answer (an inbox) is of **all** the records the issuer held when it answered, not only the ones that matched.
+* **C4.** A frontier issued with a filtered answer (an inbox) is of **all** the records the issuer held when it answered, not only the ones that matched. An answer
+  given in pages carries it **with the last page only**, since a reader that acknowledged an earlier page's frontier would mark records it was never sent as
+  seen; and a page token is refused (`gone`, E6) once the issuer holds more than when the first page was cut.
 * **C5.** One writer may have streams in two stores (a shared one and a private one). Each store has its own `cursor-1`; one frontier covers both, by W2.
 
 **Known limit.** If records are lost after a reader saw them (power lost before a flush, in a store whose durability allows it), the writer reuses their
@@ -128,7 +130,7 @@ file system is refused when the stream is opened. Vectors: [writer-names.json](.
 |---|---|---|---|
 | directory store, `frames` | checksummed frames after a header, rolling | `prefix` | built |
 | directory store, `lines` | one record a line (`journal-1`'s file) | `prefix` | built |
-| git ref store, `fabric-ref-1` | below | `whole` | **specified, not built** |
+| git ref store, `fabric-ref-1` | below | `whole` | built in Sub0Canvas `app/`; moves here later (F3) |
 
 A domain's older file of its own is not a backend. Sub0Canvas's `canvas-events-1` file (a header line, then records) is converted once into a store, by a
 converter Sub0Canvas owns, and then retired; Fabric grows no reader for it.
@@ -139,7 +141,11 @@ converter Sub0Canvas owns, and then retired; Fabric grows no reader for it.
 * Each appended batch is one commit, whose parent is the previous tip (none for the first). A commit with two parents is damage. The ref moves by
   compare-and-swap, so it moves forward only and pushes and fetches without force. A swap that loses is a **refusal** (L7): the producer reads again and
   stamps again before it retries.
-* A commit's author and committer are a fixed tool identity, never a person's name or address: the commits may be published.
+* A commit's author and committer are the fixed tool identity `sub0fabric <tool@sub0fabric.invalid>`, never a person's name or address: the commits may be
+  published.
+* An implementation that runs git as a process removes the inherited variables that name a repository, an index or an object store (`GIT_DIR`,
+  `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_NAMESPACE`, `GIT_PREFIX`): a git
+  hook exports them, they win over `-C`, and a write would land in another repository.
 * The commit's tree holds two files:
   * `segment.json`: `{"format":"fabric-ref-1","shape":..,"order":..,"writer":{"namespace":..,"writer":..},"first":N,"meta":{..}}`. `first` is the 0-based
     position of the commit's first record: the parent's `first` plus the parent's record count, 0 for the first commit. `meta` is optional and belongs to the
@@ -152,7 +158,7 @@ converter Sub0Canvas owns, and then retired; Fabric grows no reader for it.
 ## 7. The request envelope
 
 For every JSON request and response protocol over a log (`query-1`, `review-1`, and what Fabric's protocol wave lifts). **Specified here; not yet built in
-Fabric.** The reference implementation is Sub0Canvas's `query-1`.
+Fabric.** The reference implementation is Sub0Canvas's `envelope` module, which its `query-1` and `review-1` use.
 
 * **E1.** A request is one JSON object. `op` is required; `schema`, if present, names the protocol; `id` (a string or a whole number) is echoed.
 * **E2.** A response carries `schema`, `ok`, `op` and `id` (when the request got that far), and `at`, the position it was computed at; then either the
@@ -173,12 +179,15 @@ Operation names, their members and their payloads belong to each protocol's owne
 | implementation | repository | passes | does not yet |
 |---|---|---|---|
 | `canvas-event-1` codec | Sub0Fabric | R1 to R3 | |
-| Canvas's event codec | Sub0Canvas | the 13 cases of `canvas-event-1.json`, run once by hand on 2026-11-30 | run them in its own tests |
+| Canvas's event codec | Sub0Canvas | the 13 cases of `canvas-event-1.json`, in its own tests | |
 | reference log | Sub0Fabric | L0 to L9 | |
 | directory store (frames, rolling, lines) | Sub0Fabric | L0 to L9, L11 to L13 | a test of L10 |
 | `Frontier` | Sub0Fabric | `frontier-1.json`, C1, C2 | |
-| Sub0Canvas's `Log`, `FileLog`, git ref log | Sub0Canvas | | run the suite; follow sections 5 and 6 |
-| Sub0Canvas's inbox cursor (`sub.ack@1`) | Sub0Canvas | | C1 to C4: a late record can be missed today |
+| Sub0Canvas's git ref store | Sub0Canvas | `checkLogContract` as a `whole` backend, `writer-names.json` | |
+| Sub0Canvas's `MemoryLog` | Sub0Canvas | `checkLogContract` through a test adapter | |
+| Sub0Canvas's `FileLog` | Sub0Canvas | | L7, L10 and L11: its append cannot report a refusal; it is converted away from (A7) |
+| Sub0Canvas's inbox (`sub.ack@2`) | Sub0Canvas | `frontier-1.json`, C1 to C5; a late record is delivered once | |
 | `query-1` | Sub0Canvas | E1 to E5 | E7: `events` over the store pages by offset into the merged order |
+| `review-1` | Sub0Canvas | E1 to E6, C4 | |
 
 The work that closes the last column is in [BACKLOG.md](BACKLOG.md), "Adoption plan".

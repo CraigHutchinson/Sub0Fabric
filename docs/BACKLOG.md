@@ -14,14 +14,18 @@ it makes or changes and what proves it done. Sub0Canvas's briefs for its package
 | A2 | Sub0Canvas | one event codec, and its logs behind the contract | R1 to R3, L0 to L13 | P1 | its tests run `conformance/canvas-event-1.json` and `checkLogContract` (a test-only dependency on Fabric, by commit until F1) |
 | A3 | Sub0Canvas | the git ref store, in `app/` first | `fabric-ref-1`, L, section 5 | A2 | it passes `checkLogContract` as a `whole` backend and `writer-names.json` |
 | A4 | Sub0Canvas | `review-1` commands | E1 to E6 | A1 | its golden responses |
-| A5 | Sub0Canvas | per-writer acknowledgement in the core | C1 to C5, W2 | A4 | it passes `frontier-1.json`, and the late event its tests pin as missed is delivered once |
+| A5 | Sub0Canvas | per-writer acknowledgement in the core | C1 to C5, W2 | A2 | it passes `frontier-1.json`, and the late event its tests pin as missed is delivered once |
 | A6 | Sub0Canvas | `events` over the store resumes by frontier | E7 | A5 | a late event is neither repeated nor skipped between pages |
 | F1 | Sub0Fabric | tag v0.1.0 | | A2 | the suite has passed from outside this repository, and L10 has a test |
 | A7 | Sub0Canvas | `app/` on the directory store, with the one-time converter; `FileLog` retired | section 6 | F1, A5 | a converted document replays to the same snapshot, byte for byte |
 | F2 | Sub0Fabric | W3: `protocol` and `projection` modules, lifting A1's envelope | E, D7, D11 | A1, A4, F1 | `query-1` and `review-1` golden tests pass over it |
 | F3 | Sub0Fabric | W6: the git ref store moves here from Canvas, when a second consumer needs it (the family's forge rule) | `fabric-ref-1` | A3, F1 | the same suite passes and Canvas deletes its copy |
 
-A1 and P1 can start now. **A1 comes before A4**, and **A2 before A3**: otherwise a second envelope or a second log contract is written first. Squad's
+**Where it stands** (2026-12-01, in Sub0Canvas): A1, A3, A4 and A5 are built. Of A2 the codec, the vectors and the suite are in its tests; `FileLog` behind
+the contract is left. The suite did not need P1: the tests compile Fabric's pure sources and link nothing else of it; P1 is still needed before a consumer
+links Fabric. A5 was built before A4, so that `review-1` never shipped the single cursor. P1, A6, A7 and F1 to F3 are open.
+
+P1 can start now. **A1 came before A4**, and A2's suite before A3: otherwise a second envelope or a second log contract is written first. Squad's
 journal moving onto Fabric (W5) is its own repository's brief and needs F2's protocol for its portal, not for its journal.
 
 ## Library items
