@@ -28,6 +28,19 @@ links Fabric. A5 was built before A4, so that `review-1` never shipped the singl
 P1 can start now. **A1 came before A4**, and A2's suite before A3: otherwise a second envelope or a second log contract is written first. Squad's
 journal moving onto Fabric (W5) is its own repository's brief and needs F2's protocol for its portal, not for its journal.
 
+## The next family milestone: the Canvas front door
+
+The owner (2026-12-01) made the [front door design](https://github.com/CraigHutchinson/Sub0Squad/blob/main/docs/sessions/canvas-front-door.md) the next milestone for the full backbone integration: Sub0Canvas's viewer becomes a shell that a
+consumer extends with data and serves through a provider ([Sub0Canvas's work items](https://github.com/CraigHutchinson/Sub0Canvas/blob/main/docs/sessions/canvas-front-door.md)). Nothing of it is built. What it draws on here:
+
+| What | From | Needed by its phase | Note |
+|---|---|---|---|
+| `events` resumes by frontier | A6 (Sub0Canvas) | F1, following a worker | every pin and cursor there is a `frontier-1`, never a position a server assigns |
+| the provider's transport: concurrent, server-sent events whose event id resumes by frontier or cursor | W4, library items 2 and 5 | F1 | provisional: Sub0Squad makes its own server concurrent so that F1 does not wait, and replaces it with W4's. Revisit when that work starts |
+| the transport's browser rules | W4 (the `http` module) | F1 | `Host` checked on **every** route, reads included; a token on every request, never handed out by an unauthenticated one; an exact, non-empty `Origin` on commands; no cookies; responses carry a content security policy for the served page |
+| where `extension-1`, `view-spec-1` and the provider seam are defined | W7, the viewer shell | F1, before Sub0Canvas's extension registry | provisional: defined in Sub0Canvas and offered as W7's content, with no second definition. To be agreed against this contract set |
+| deep links | W5's "a deep link from a portal row", D8 | no phase gate | **re-ordered** (owner): the shell comes first; deep links for sharing context stay open and reprioritised, not dropped (Sub0Canvas FD13) |
+
 ## Library items
 
 | # | item | wave | note |
