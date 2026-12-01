@@ -28,9 +28,10 @@ links Fabric. A5 was built before A4, so that `review-1` never shipped the singl
 P1 can start now. **A1 came before A4**, and A2's suite before A3: otherwise a second envelope or a second log contract is written first. Squad's
 journal moving onto Fabric (W5) is its own repository's brief and needs F2's protocol for its portal, not for its journal.
 
-## The next family milestone: the Canvas front door
+## The next family milestone: the Canvas backbone, and its viewer
 
-The owner (2026-12-01) made the [front door design](https://github.com/CraigHutchinson/Sub0Squad/blob/main/docs/sessions/canvas-front-door.md) the next milestone for the full backbone integration: Sub0Canvas's viewer becomes a shell that a
+The next milestone (owner, 2026-12-01) is the [Canvas backbone](https://github.com/CraigHutchinson/Sub0Squad/blob/main/docs/sessions/canvas-backbone-adoption.md), which includes the Canvas viewer as the backbone of the portal view. What
+bears on this repository is that viewer part, the [front door design](https://github.com/CraigHutchinson/Sub0Squad/blob/main/docs/sessions/canvas-front-door.md): Sub0Canvas's viewer becomes a shell that a
 consumer extends with data and serves through a provider ([Sub0Canvas's work items](https://github.com/CraigHutchinson/Sub0Canvas/blob/main/docs/sessions/canvas-front-door.md)). Nothing of it is built. What it draws on here:
 
 | What | From | Needed by its phase | Note |
