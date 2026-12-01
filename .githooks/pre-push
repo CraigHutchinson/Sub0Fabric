@@ -17,6 +17,9 @@ set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
+# Git exports GIT_DIR and friends to a hook, and they win over `git -C`. The build and tests below must not inherit them: a test's temporary repository would
+# otherwise be this one.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
 builddir=build/default
 configure=(cmake --preset default -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++)
 build=(cmake --build "$builddir")
